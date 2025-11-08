@@ -5,10 +5,23 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
 import type { AuditEntry } from '@/lib/types';
-import { FileText, KeyRound, ArrowRight, Lock, Unlock } from 'lucide-react';
+import { FileText, KeyRound, ArrowRight, Lock, Unlock, Trash2 } from 'lucide-react';
 
 interface AuditTrailProps {
   auditLog: AuditEntry[];
+}
+
+const ActionIcon = ({ action }: { action: AuditEntry['action']}) => {
+    switch (action) {
+        case 'Encryption':
+            return <Lock className="h-5 w-5 text-primary" />;
+        case 'Decryption':
+            return <Unlock className="h-5 w-5 text-accent-foreground" />;
+        case 'Deletion':
+            return <Trash2 className="h-5 w-5 text-destructive" />;
+        default:
+            return <FileText className="h-5 w-5 text-muted-foreground" />;
+    }
 }
 
 export function AuditTrail({ auditLog }: AuditTrailProps) {
@@ -17,7 +30,7 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
       <CardHeader>
         <CardTitle>Admin Audit Trail</CardTitle>
         <CardDescription>
-          Detailed proofs of all simulated encryption and decryption events.
+          Detailed proofs of all simulated encryption, decryption, and deletion events.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -33,11 +46,7 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
               <AccordionItem value={log.id} key={log.id}>
                 <AccordionTrigger>
                   <div className="flex items-center gap-4 text-sm w-full">
-                    {log.action === 'Encryption' ? (
-                        <Lock className="h-5 w-5 text-primary" />
-                    ) : (
-                        <Unlock className="h-5 w-5 text-accent" />
-                    )}
+                    <ActionIcon action={log.action} />
                     <span className="font-semibold truncate flex-1 text-left">{log.fileName}</span>
                     <span className="text-muted-foreground hidden md:inline">{log.action}</span>
                     <span className="text-muted-foreground ml-auto hidden sm:inline">
@@ -62,7 +71,7 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                       />
                     </div>
                     
-                    <ArrowRight className="h-6 w-6 text-muted-foreground mx-auto my-4 md:my-0" />
+                    <ArrowRight className="h-6 w-6 text-muted-foreground mx-auto my-0 md:my-0" />
 
                     <div className="space-y-2">
                       <h4 className="font-semibold">After {log.action}</h4>

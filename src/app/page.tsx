@@ -10,6 +10,7 @@ import { AuditTrail } from '@/components/audit-trail';
 import { Logo } from '@/components/logo';
 import type { FileTransfer, AuditEntry } from '@/lib/types';
 import { encrypt, decrypt } from '@/lib/cipher';
+import { useToast } from '@/hooks/use-toast';
 
 // In a real app, this would be a secret key management system
 const ENCRYPTION_KEY = 5;
@@ -18,6 +19,7 @@ export default function Home() {
   const [files, setFiles] = useState<FileTransfer[]>([]);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const { toast } = useToast();
 
   const handleUpload = async (file: File) => {
     setIsProcessing(true);
@@ -52,6 +54,10 @@ export default function Home() {
         setFiles((prevFiles) => [newFile, ...prevFiles]);
         setAuditLog((prevLogs) => [newAuditEntry, ...prevLogs]);
         setIsProcessing(false);
+        toast({
+            title: "File Encrypted",
+            description: `${file.name} has been securely processed.`,
+        });
       }, 1500); // 1.5 second delay for effect
     };
     reader.readAsText(file);
@@ -94,6 +100,31 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  const handleRemove = (fileId: string) => {
+    const fileToRemove = files.find((f) => f.id === fileId);
+    if (!fileToRemove) return;
+    
+    const now = new Date();
+    const newAuditEntry: AuditEntry = {
+        id: uuidv4(),
+        fileName: fileToRemove.name,
+        timestamp: now,
+        action: 'Deletion',
+        key: fileToRemove.key,
+        before: fileToRemove.encryptedContent,
+        after: `File removed from history at ${now.toLocaleTimeString()}`,
+    };
+
+    setAuditLog((prevLogs) => [newAuditEntry, ...prevLogs]);
+    setFiles((prevFiles) => prevFiles.filter((f) => f.id !== fileId));
+
+    toast({
+        variant: "destructive",
+        title: "File Removed",
+        description: `${fileToRemove.name} has been removed.`,
+    });
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 md:px-6">
@@ -114,7 +145,7 @@ export default function Home() {
             <div className="grid gap-4 md:gap-8 lg:grid-cols-2">
               <div className="flex flex-col gap-4">
                 <FileUpload onUpload={handleUpload} isProcessing={isProcessing} />
-                <TransferHistory files={files} onDownload={handleDownload} />
+                <TransferHistory files={files} onDownload={handleDownload} onRemove={handleRemove} />
               </div>
               <div className="hidden lg:block">
                  <Card className="h-full">

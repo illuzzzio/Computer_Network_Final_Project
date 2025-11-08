@@ -15,7 +15,7 @@ export interface AuditEntry {
   id: string;
   fileName: string;
   timestamp: Date;
-  action: 'Encryption' | 'Decryption';
+  action: 'Encryption' | 'Decryption' | 'Deletion';
   key: number;
   before: string;
   after: string;

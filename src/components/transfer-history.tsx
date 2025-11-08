@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, FileText } from 'lucide-react';
+import { Download, FileText, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import type { FileTransfer } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 interface TransferHistoryProps {
   files: FileTransfer[];
   onDownload: (fileId: string) => void;
+  onRemove: (fileId: string) => void;
 }
 
 function formatBytes(bytes: number, decimals = 2) {
@@ -24,7 +25,7 @@ function formatBytes(bytes: number, decimals = 2) {
 }
 
 
-export function TransferHistory({ files, onDownload }: TransferHistoryProps) {
+export function TransferHistory({ files, onDownload, onRemove }: TransferHistoryProps) {
   return (
     <Card>
       <CardHeader>
@@ -80,6 +81,17 @@ export function TransferHistory({ files, onDownload }: TransferHistoryProps) {
                               </TooltipTrigger>
                               <TooltipContent>
                                 <p>Decrypt & Download</p>
+                              </TooltipContent>
+                            </Tooltip>
+                             <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => onRemove(file.id)}>
+                                      <Trash2 className="h-5 w-5" />
+                                      <span className="sr-only">Remove</span>
+                                  </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Remove File</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
