@@ -26,8 +26,8 @@ const ActionIcon = ({ action }: { action: AuditEntry['action']}) => {
     }
 }
 
-function downloadFile(content: string, fileName: string, fileType: string) {
-    const isDataUrl = content.startsWith('data:');
+function downloadFile(content: string, fileName: string) {
+    const isDataUrl = content.startsWith('data:') && content.includes(',');
     let blob;
 
     if (isDataUrl) {
@@ -35,13 +35,19 @@ function downloadFile(content: string, fileName: string, fileType: string) {
         // This handles both the original file and the ciphered file.
         const parts = content.split(',');
         const contentType = parts[0].split(':')[1].split(';')[0];
-        const byteCharacters = atob(parts[1]);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        try {
+            const byteCharacters = atob(parts[1]);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            blob = new Blob([byteArray], { type: contentType });
+        } catch (e) {
+            console.error("Failed to decode base64 string:", e);
+            // Fallback for corrupted data, treat as plain text
+            blob = new Blob([content], { type: 'text/plain' });
         }
-        const byteArray = new Uint8Array(byteNumbers);
-        blob = new Blob([byteArray], { type: contentType });
     } else {
         // The content is likely plain text (e.g., for 'Deletion' log 'after' state).
         blob = new Blob([content], { type: 'text/plain' });
@@ -108,11 +114,11 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                                     <p className="text-sm text-muted-foreground">
                                         Download the file content from before or after the "{log.action}" operation.
                                     </p>
-                                    <Button onClick={() => downloadFile(log.before, `before_${log.fileName}`, log.fileType)}>
+                                    <Button onClick={() => downloadFile(log.before, `before_${log.fileName}`)}>
                                         <Download className="h-4 w-4 mr-2"/>
                                         Download "Before" State
                                     </Button>
-                                    <Button variant="secondary" onClick={() => downloadFile(log.after, `after_${log.fileName}`, log.fileType)}>
+                                    <Button variant="secondary" onClick={() => downloadFile(log.after, `after_${log.fileName}`)}>
                                         <Download className="h-4 w-4 mr-2"/>
                                         Download "After" State
                                     </Button>
