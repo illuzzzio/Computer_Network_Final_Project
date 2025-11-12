@@ -28,18 +28,23 @@ const ActionIcon = ({ action }: { action: AuditEntry['action']}) => {
 
 function downloadFile(content: string, fileName: string, fileType: string) {
     const isDataUrl = content.startsWith('data:');
-    
     let blob;
+
     if (isDataUrl) {
-      const byteString = atob(content.split(',')[1]);
-      const ab = new ArrayBuffer(byteString.length);
-      const ia = new Uint8Array(ab);
-      for (let i = 0; i < byteString.length; i++) {
-        ia[i] = byteString.charCodeAt(i);
-      }
-      blob = new Blob([ab], { type: fileType });
+        // The content is a data URL. We need to convert it to a blob.
+        // This handles both the original file and the ciphered file.
+        const parts = content.split(',');
+        const contentType = parts[0].split(':')[1].split(';')[0];
+        const byteCharacters = atob(parts[1]);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: contentType });
     } else {
-      blob = new Blob([content], { type: 'text/plain' });
+        // The content is likely plain text (e.g., for 'Deletion' log 'after' state).
+        blob = new Blob([content], { type: 'text/plain' });
     }
   
     const url = URL.createObjectURL(blob);
