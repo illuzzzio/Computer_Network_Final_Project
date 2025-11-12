@@ -2,10 +2,12 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
 import type { AuditEntry } from '@/lib/types';
-import { FileText, KeyRound, ArrowRight, Lock, Unlock, Trash2 } from 'lucide-react';
+import { FileText, KeyRound, ArrowRight, Lock, Unlock, Trash2, Settings, Download } from 'lucide-react';
 
 interface AuditTrailProps {
   auditLog: AuditEntry[];
@@ -23,6 +25,32 @@ const ActionIcon = ({ action }: { action: AuditEntry['action']}) => {
             return <FileText className="h-5 w-5 text-muted-foreground" />;
     }
 }
+
+function downloadFile(content: string, fileName: string, fileType: string) {
+    const isDataUrl = content.startsWith('data:');
+    
+    let blob;
+    if (isDataUrl) {
+      const byteString = atob(content.split(',')[1]);
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      blob = new Blob([ab], { type: fileType });
+    } else {
+      blob = new Blob([content], { type: 'text/plain' });
+    }
+  
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
 export function AuditTrail({ auditLog }: AuditTrailProps) {
   return (
@@ -55,17 +83,45 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="space-y-4 pt-2">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <KeyRound className="h-4 w-4" />
-                    <span>Cipher Key Used: <span className="font-mono text-foreground bg-muted px-2 py-1 rounded-md">{log.key}</span></span>
-                  </div>
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                            <KeyRound className="h-4 w-4" />
+                            <span>Cipher Key Used: <span className="font-mono text-foreground bg-muted px-2 py-1 rounded-md">{log.key}</span></span>
+                        </div>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm">
+                                    <Settings className="h-4 w-4 mr-2" />
+                                    Admin Actions
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[425px]">
+                                <DialogHeader>
+                                <DialogTitle>Download Audit Files</DialogTitle>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4">
+                                    <p className="text-sm text-muted-foreground">
+                                        Download the file content from before or after the "{log.action}" operation.
+                                    </p>
+                                    <Button onClick={() => downloadFile(log.before, `before_${log.fileName}`, log.fileType)}>
+                                        <Download className="h-4 w-4 mr-2"/>
+                                        Download "Before" State
+                                    </Button>
+                                    <Button variant="secondary" onClick={() => downloadFile(log.after, `after_${log.fileName}`, log.fileType)}>
+                                        <Download className="h-4 w-4 mr-2"/>
+                                        Download "After" State
+                                    </Button>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
 
                   <div className="grid md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
                     <div className="space-y-2">
                       <h4 className="font-semibold">Before {log.action}</h4>
                       <Textarea
                         readOnly
-                        value={log.before}
+                        value={log.before.substring(0, 200) + (log.before.length > 200 ? '...' : '')}
                         className="h-48 resize-none font-mono text-xs bg-muted/50"
                         aria-label={`Content before ${log.action}`}
                       />
@@ -77,7 +133,7 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                       <h4 className="font-semibold">After {log.action}</h4>
                       <Textarea
                         readOnly
-                        value={log.after}
+                        value={log.after.substring(0, 200) + (log.after.length > 200 ? '...' : '')}
                         className="h-48 resize-none font-mono text-xs bg-muted/50"
                         aria-label={`Content after ${log.action}`}
                       />

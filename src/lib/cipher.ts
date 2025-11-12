@@ -1,33 +1,44 @@
 // A simple Caesar cipher for demonstration purposes.
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
 
-function shiftChar(char: string, key: number): string {
-  const lowerChar = char.toLowerCase();
-  
-  // Only shift alphabetic characters
-  if (ALPHABET.includes(lowerChar)) {
-    const isUpperCase = char === char.toUpperCase();
-    const currentIndex = ALPHABET.indexOf(lowerChar);
+function shiftChar(char: string, key: number, alphabet: string): string {
+  // Only shift characters that are in the provided alphabet
+  if (alphabet.includes(char)) {
+    const currentIndex = alphabet.indexOf(char);
     
     // Handle wrap-around for both positive and negative keys
-    const newIndex = (currentIndex + key) % ALPHABET.length;
-    const finalIndex = newIndex < 0 ? newIndex + ALPHABET.length : newIndex;
+    const newIndex = (currentIndex + key) % alphabet.length;
+    const finalIndex = newIndex < 0 ? newIndex + alphabet.length : newIndex;
     
-    const shiftedChar = ALPHABET[finalIndex];
-    
-    return isUpperCase ? shiftedChar.toUpperCase() : shiftedChar;
+    return alphabet[finalIndex];
   }
   
-  // Return non-alphabetic characters as-is
+  // Return non-alphanumeric characters as-is
   return char;
 }
 
-export function encrypt(text: string, key: number): string {
-  if (typeof text !== 'string') return '';
-  return text.split('').map(char => shiftChar(char, key)).join('');
+// "Encrypts" a data URL by applying a Caesar cipher to its Base64 part.
+export function encrypt(dataUrl: string, key: number): string {
+  if (typeof dataUrl !== 'string' || !dataUrl.includes(',')) return dataUrl;
+
+  const parts = dataUrl.split(',');
+  const prefix = parts[0] + ',';
+  const base64Content = parts[1];
+  
+  const encryptedBase64 = base64Content.split('').map(char => shiftChar(char, key, ALPHABET)).join('');
+  
+  return prefix + encryptedBase64;
 }
 
-export function decrypt(text: string, key: number): string {
-    if (typeof text !== 'string') return '';
-  return text.split('').map(char => shiftChar(char, -key)).join('');
+// "Decrypts" a data URL by reversing the Caesar cipher on its Base64 part.
+export function decrypt(encryptedDataUrl: string, key: number): string {
+    if (typeof encryptedDataUrl !== 'string' || !encryptedDataUrl.includes(',')) return encryptedDataUrl;
+    
+    const parts = encryptedDataUrl.split(',');
+    const prefix = parts[0] + ',';
+    const encryptedBase64 = parts[1];
+
+    const decryptedBase64 = encryptedBase64.split('').map(char => shiftChar(char, -key, ALPHABET)).join('');
+
+    return prefix + decryptedBase64;
 }

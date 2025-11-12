@@ -35,6 +35,7 @@ export default function Home() {
           id: uuidv4(),
           name: file.name,
           size: file.size,
+          type: file.type,
           encryptedContent: encryptedContent,
           key: ENCRYPTION_KEY,
           uploadTimestamp: now,
@@ -44,6 +45,7 @@ export default function Home() {
         const newAuditEntry: AuditEntry = {
           id: uuidv4(),
           fileName: file.name,
+          fileType: file.type,
           timestamp: now,
           action: 'Encryption',
           key: ENCRYPTION_KEY,
@@ -60,7 +62,7 @@ export default function Home() {
         });
       }, 1500); // 1.5 second delay for effect
     };
-    reader.readAsText(file);
+    reader.readAsDataURL(file);
   };
 
   const handleDownload = (fileId: string) => {
@@ -73,6 +75,7 @@ export default function Home() {
     const newAuditEntry: AuditEntry = {
       id: uuidv4(),
       fileName: fileToDownload.name,
+      fileType: fileToDownload.type,
       timestamp: now,
       action: 'Decryption',
       key: fileToDownload.key,
@@ -89,15 +92,19 @@ export default function Home() {
       )
     );
 
-    const blob = new Blob([decryptedContent], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileToDownload.name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Convert data URL back to blob for downloading
+    fetch(decryptedContent)
+      .then(res => res.blob())
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileToDownload.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
   };
 
   const handleRemove = (fileId: string) => {
@@ -108,6 +115,7 @@ export default function Home() {
     const newAuditEntry: AuditEntry = {
         id: uuidv4(),
         fileName: fileToRemove.name,
+        fileType: fileToRemove.type,
         timestamp: now,
         action: 'Deletion',
         key: fileToRemove.key,
@@ -157,13 +165,13 @@ export default function Home() {
                     <p className="text-muted-foreground">
                       This application demonstrates a simulated end-to-end encrypted file transfer process. 
                       <br/><br/>
-                      1. **Upload a file:** Choose any text-based file (.txt, .md, .csv). The application will perform a client-side "encryption" using a simple Caesar cipher.
+                      1. **Upload any file:** Choose any file type (PDF, image, document, etc.). The application will perform a client-side "encryption" by converting the file to Base64 and applying a cipher.
                       <br/><br/>
                       2. **View transfer history:** See a log of your uploaded files, their status, and when they were last accessed.
                       <br/><br/>
                       3. **Download securely:** Click the download icon to "decrypt" the file on your machine before saving it.
                       <br/><br/>
-                      4. **Check the Admin Audit Trail:** Switch to the admin tab to see a detailed proof of the encryption and decryption steps, making the process transparent.
+                      4. **Check the Admin Audit Trail:** Switch to the admin tab to see a detailed proof of the encryption and decryption steps, with options to download both encrypted and decrypted versions for analysis.
                     </p>
                   </CardContent>
                 </Card>

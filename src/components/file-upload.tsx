@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { UploadCloud } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { useToast } from '@/hooks/use-toast';
 
 interface FileUploadProps {
   onUpload: (file: File) => void;
@@ -17,24 +16,14 @@ export function FileUpload({ onUpload, isProcessing }: FileUploadProps) {
   const [fileName, setFileName] = useState('');
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
 
   const handleFile = useCallback((files: FileList | null) => {
     if (files && files.length > 0) {
       const file = files[0];
-      // Basic check for text-based files
-      if (file.type && !file.type.startsWith('text/')) {
-        toast({
-          variant: "destructive",
-          title: "Invalid File Type",
-          description: "Please upload a text-based file (e.g., .txt, .csv, .md).",
-        });
-        return;
-      }
       setFileName(file.name);
       onUpload(file);
     }
-  }, [onUpload, toast]);
+  }, [onUpload]);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -91,7 +80,7 @@ export function FileUpload({ onUpload, isProcessing }: FileUploadProps) {
     <Card onDragEnter={handleDrag}>
       <CardHeader>
         <CardTitle>Upload File</CardTitle>
-        <CardDescription>Drag and drop or click to upload a file for "encryption".</CardDescription>
+        <CardDescription>Drag and drop or click to upload any file for "encryption".</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
@@ -108,9 +97,9 @@ export function FileUpload({ onUpload, isProcessing }: FileUploadProps) {
               <p className="mb-2 text-sm text-muted-foreground">
                 <span className="font-semibold">Click to upload</span> or drag and drop
               </p>
-              <p className="text-xs text-muted-foreground">Any text-based file (TXT, CSV, MD, etc.)</p>
+              <p className="text-xs text-muted-foreground">Any file type (PDF, image, text, etc.)</p>
             </div>
-            <input ref={fileInputRef} id="dropzone-file" type="file" className="hidden" onChange={handleChange} accept="text/*,.md,.csv" />
+            <input ref={fileInputRef} id="dropzone-file" type="file" className="hidden" onChange={handleChange} />
           </label>
 
           {isProcessing && fileName && (
